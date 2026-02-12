@@ -1,0 +1,91 @@
+const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
+const { app } = require('electron');
+
+class DataManager {
+    constructor() {
+        const dbPath = path.join(app.getPath('userData'), 'workspace.db');
+        console.log('Initializing Database at:', dbPath);
+
+        this.db = new sqlite3.Database(dbPath, (err) => {
+            if (err) {
+                console.error('Could not connect to database', err);
+            } else {
+                console.log('Connected to database');
+                this.initSchema();
+            }
+        });
+    }
+
+    initSchema() {
+        this.db.run(`CREATE TABLE IF NOT EXISTS search_index (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            appId TEXT,
+            type TEXT,
+            title TEXT,
+            content TEXT,
+            url TEXT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(appId, url)
+        )`);
+
+        this.db.run(`CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )`);
+    }
+
+    indexItem(item) {
+        const { appId, type, title, content, url } = item;
+        // Upsert logic
+        this.db.run(`INSERT INTO search_index (appId, type, title, content, url, timestamp)
+            VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(appId, url) DO UPDATE SET
+            title=excluded.title,
+            content=excluded.content,
+            timestamp=CURRENT_TIMESTAMP`,
+            [appId, type, title, content, url],
+            (err) => {
+                if (err) console.error('Error indexing item:', err);
+            }
+        );
+    }
+
+    getSettings() {
+        return new Promise((resolve, reject) => {
+            this.db.all('SELECT * FROM settings', (err, rows) => {
+                if (err) reject(err);
+                else {
+                    const settings = {};
+                    rows.forEach(row => settings[row.key] = row.value);
+                    resolve(settings);
+                }
+            });
+        });
+    }
+
+    saveSetting(key, value) {
+        this.db.run(`INSERT INTO settings (key, value) VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+            [key, value],
+            (err) => {
+                if (err) console.error('Error saving setting:', err);
+            }
+        );
+    }
+
+    search(query) {
+        return new Promise((resolve, reject) => {
+            const sql = `SELECT * FROM search_index 
+                         WHERE title LIKE ? OR content LIKE ? 
+                         ORDER BY timestamp DESC LIMIT 20`;
+            const param = `%${query}%`;
+            this.db.all(sql, [param, param], (err, rows) => {
+                if (err) reject(err);
+                else resolve(rows);
+            });
+        });
+    }
+}
+
+module.exports = DataManager;
