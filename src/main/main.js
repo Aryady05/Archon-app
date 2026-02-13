@@ -25,7 +25,7 @@ function createSplashWindow() {
     alwaysOnTop: true,
     resizable: false,
     center: true,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#0b1120',
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true
@@ -36,6 +36,97 @@ function createSplashWindow() {
 
   splashWindow.on('closed', () => {
     splashWindow = null;
+  });
+}
+
+function setupIpcHandlers(dataManager, viewManager, mainWindow) {
+  // --- View Management ---
+  ipcMain.on('switch-view', (event, recipeId) => {
+    viewManager.switchView(recipeId);
+  });
+
+  ipcMain.on('load-recipe', (event, recipe) => {
+    viewManager.createView(recipe);
+  });
+
+  ipcMain.handle('get-apps', () => {
+    return viewManager.getAppList();
+  });
+
+  ipcMain.on('toggle-settings-view', (event, showSettings) => {
+    viewManager.toggleView(!showSettings);
+  });
+
+  // --- Data & Search ---
+  ipcMain.on('index-data', (event, data) => {
+    dataManager.indexItem(data);
+  });
+
+  ipcMain.handle('search-query', async (event, query) => {
+    return await dataManager.search(query);
+  });
+
+  // --- Settings ---
+  ipcMain.handle('get-settings', async () => {
+    const settings = await dataManager.getSettings();
+    if (settings) {
+      if (settings.sidebarPosition) viewManager.updateLayoutConfig('sidebarPosition', settings.sidebarPosition);
+      if (settings.compactMode) viewManager.updateLayoutConfig('compactMode', settings.compactMode);
+      if (settings.theme) viewManager.updateLayoutConfig('theme', settings.theme);
+      if (settings.safeMode) viewManager.setSafeMode(settings.safeMode === 'true');
+    }
+    return settings;
+  });
+
+  ipcMain.on('save-setting', (event, { key, value }) => {
+    dataManager.saveSetting(key, value);
+    if (['sidebarPosition', 'compactMode'].includes(key)) {
+      viewManager.updateLayoutConfig(key, value);
+    }
+    if (key === 'incognitoMode') {
+      viewManager.setIncognitoMode(value === 'true' || value === true);
+    }
+  });
+
+  ipcMain.on('clear-cache', async () => {
+    await viewManager.clearCache();
+  });
+
+  // --- System Behavior & Advanced ---
+  ipcMain.on('update-hibernation', (event, minutes) => {
+    viewManager.memoryManager.updateThreshold(minutes);
+  });
+
+  ipcMain.on('toggle-startup', (event, enabled) => {
+    app.setLoginItemSettings({ openAtLogin: enabled });
+  });
+
+  ipcMain.on('update-shortcut', (event, { action, shortcut }) => {
+    try {
+      globalShortcut.register(shortcut, () => {
+        if (action === 'search') mainWindow.getNativeWindow().webContents.send('toggle-search');
+      });
+    } catch (e) {
+      console.error('Failed to register shortcut', e);
+    }
+  });
+
+  ipcMain.on('update-spellcheck', (event, enabled) => {
+    viewManager.setSpellcheck(enabled);
+  });
+
+  ipcMain.on('update-advanced', (event, { type, value }) => {
+    if (type === 'userAgent') viewManager.setGlobalUserAgent(value);
+    if (type === 'customCss') viewManager.setGlobalCustomCss(value);
+    if (type === 'safeMode') viewManager.setSafeMode(value === 'true' || value === true);
+  });
+
+  ipcMain.on('check-recipe-updates', async () => {
+    await dataManager.checkForRecipeUpdates();
+  });
+
+  ipcMain.on('log-error', (event, { error, context }) => {
+    errorLogger.log(error, `RENDERER: ${context || 'Unknown Base'}`);
   });
 }
 
@@ -52,21 +143,14 @@ function createWindow() {
   win.setOpacity(0);
 
   win.once('ready-to-show', () => {
-    // Artificial delay for splash effect if needed, or just proceed
-    // If initialization is too fast, splash might flicker. Let's ensure at least a small delay or just wait for load.
-    // Given the request "Bootloading... initializing database... loading UI recipes", we simulate this flow naturally.
-
     setTimeout(() => {
-      if (splashWindow) {
-        splashWindow.close();
-      }
-
+      if (splashWindow) splashWindow.close();
       win.show();
 
       // Fade in animation (approx 500ms)
       let opacity = 0;
-      const fadeStep = 0.05; // 20 steps
-      const intervalTime = 500 / 20; // 25ms
+      const fadeStep = 0.05;
+      const intervalTime = 25; // 500ms / 20 steps
 
       const fadeInterval = setInterval(() => {
         opacity += fadeStep;
@@ -76,134 +160,26 @@ function createWindow() {
         }
         win.setOpacity(opacity);
       }, intervalTime);
-
-    }, 1500); // Optional: keep splash for at least 1.5s so user sees it
+    }, 1500);
   });
 
-  // Load from Vite dev server in development, or local file in production
+  // Load content
   const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
   if (isDev) {
-    console.log('Loading URL: http://localhost:5173');
     const loadURL = () => {
-      mainWindow.getNativeWindow().loadURL('http://localhost:5173').then(() => {
-        console.log('Window loaded URL successfully');
-      }).catch(e => {
-        console.error('Failed to load URL, retrying in 1s:', e);
+      mainWindow.getNativeWindow().loadURL('http://localhost:5173').catch(() => {
         setTimeout(loadURL, 1000);
       });
     };
     loadURL();
   } else {
-    console.log('Loading file: dist/index.html');
     mainWindow.getNativeWindow().loadFile(path.join(__dirname, '../../dist/index.html'));
   }
 
-  // Ensure viewManager knows about the window resize
-  mainWindow.onResize = () => {
-    viewManager.handleResize();
-  };
+  mainWindow.onResize = () => viewManager.handleResize();
 
-  ipcMain.on('switch-view', (event, recipeId) => {
-    viewManager.switchView(recipeId);
-  });
-
-  // Alias for tab switching as requested
-  ipcMain.on('switch-tab', (event, appId) => {
-    viewManager.switchView(appId);
-  });
-
-  // Data / Search IPC
-  ipcMain.on('index-data', (event, data) => {
-    dataManager.indexItem(data);
-  });
-
-  ipcMain.handle('search-query', async (event, query) => {
-    return await dataManager.search(query);
-  });
-
-  ipcMain.on('load-recipe', (event, recipe) => {
-    viewManager.createView(recipe);
-  });
-
-  ipcMain.handle('get-apps', () => {
-    return viewManager.getAppList();
-  });
-
-  // Settings IPC
-  ipcMain.handle('get-settings', async () => {
-    const settings = await dataManager.getSettings();
-    if (settings) {
-      if (settings.sidebarPosition) viewManager.updateLayoutConfig('sidebarPosition', settings.sidebarPosition);
-      if (settings.compactMode) viewManager.updateLayoutConfig('compactMode', settings.compactMode);
-      if (settings.theme) viewManager.updateLayoutConfig('theme', settings.theme); // Not used yet but good for future
-    }
-    return settings;
-  });
-
-  ipcMain.on('save-setting', (event, { key, value }) => {
-    dataManager.saveSetting(key, value);
-    // If layout setting changes, update views
-    if (key === 'sidebarPosition' || key === 'compactMode') {
-      const isRight = (key === 'sidebarPosition' && value === 'right');
-      // We'd need to pass full settings or just specific updates to viewManager
-      // For simplicity, let's just trigger a re-layout in ViewManager if we had a method
-      // But ViewManager needs the current settings state.
-      // Let's implement updateLayout in ViewManager.
-      viewManager.updateLayoutConfig(key, value);
-    }
-    if (key === 'incognitoMode') {
-      viewManager.setIncognitoMode(value === 'true' || value === true);
-    }
-  });
-
-  ipcMain.on('clear-cache', async () => {
-    await viewManager.clearCache();
-  });
-
-  // Behavior IPCs
-  ipcMain.on('update-hibernation', (event, minutes) => {
-    viewManager.memoryManager.updateThreshold(minutes);
-  });
-
-  ipcMain.on('toggle-startup', (event, enabled) => {
-    app.setLoginItemSettings({
-      openAtLogin: enabled
-    });
-  });
-
-  // Simple shortcut re-registration (just for demo, ideally validate)
-  ipcMain.on('update-shortcut', (event, { action, shortcut }) => {
-    // Unregister old if needed (we'd need to store old one, skip for now or unregisterAll)
-    // For now, let's just register/overwrite. Real implementation needs robust key management.
-    try {
-      globalShortcut.register(shortcut, () => {
-        if (action === 'search') mainWindow.getNativeWindow().webContents.send('toggle-search');
-        // ... strict mapping
-      });
-    } catch (e) {
-      console.error('Failed to register shortcut', e);
-    }
-  });
-
-  ipcMain.on('update-spellcheck', (event, enabled) => {
-    viewManager.setSpellcheck(enabled);
-  });
-
-  ipcMain.on('update-advanced', (event, { type, value }) => {
-    if (type === 'userAgent') viewManager.setGlobalUserAgent(value);
-    if (type === 'customCss') viewManager.setGlobalCustomCss(value);
-  });
-
-  ipcMain.on('toggle-settings-view', (event, showSettings) => {
-    // If showSettings is true, we want to HIDE the view (confusing naming in plan, let's correspond to UI state)
-    // If settings are OPEN (true), browser view should be HIDDEN (false)
-    viewManager.toggleView(!showSettings);
-  });
-
-  // Error Logging IPC
-  ipcMain.on('log-error', (event, { error, context }) => {
-    errorLogger.log(error, `RENDERER: ${context || 'Unknown Base'}`);
-  });
+  // Initialize all IPC handlers
+  setupIpcHandlers(dataManager, viewManager, mainWindow);
 }
 
 app.whenReady().then(() => {

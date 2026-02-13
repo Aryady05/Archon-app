@@ -4,13 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Web Workspace OS</title>
+    <title>Archon</title>
     <style>
-        :root {
-            /* Variable for logo, easily swappable */
-            /* --app-logo: url(''); */
-        }
-
         body {
             margin: 0;
             padding: 0;
@@ -19,7 +14,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            background-color: #1a1a1a;
+            background-color: #0b1120;
             color: #e0e0e0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             overflow: hidden;
@@ -36,32 +31,25 @@
         }
 
         .logo-placeholder {
-            width: 120px;
+            width: 280px;
             height: 120px;
-            background-color: #333;
-            border-radius: 24px;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 16px;
-            font-weight: bold;
-            color: #888;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            position: relative;
-            overflow: hidden;
+            margin-bottom: 8px;
+            background: transparent;
+            box-shadow: none;
         }
 
-        /* If we have a real logo, swap the text for an img or bg image */
-        /* 
-        .logo-placeholder {
-            background-image: var(--app-logo);
-            background-size: cover;
-            background-position: center;
-            text-indent: -9999px; 
+        .logo-placeholder img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
         }
-        */
 
         .app-title {
+            display: none;
             font-size: 24px;
             font-weight: 600;
             letter-spacing: 0.5px;
@@ -100,10 +88,9 @@
 <body>
     <div class="splash-container">
         <div class="logo-placeholder">
-            App Logo
-            <!-- <img src="path/to/logo.png" style="width: 100%; height: 100%; object-fit: contain;"> -->
+            <img src="logo.png" alt="Archon Logo">
         </div>
-        <h1 class="app-title">Web Workspace OS</h1>
+        <h1 class="app-title">Archon</h1>
         <div class="loader"></div>
         <div class="status-text">Initializing workspace...</div>
     </div>

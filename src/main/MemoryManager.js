@@ -1,10 +1,11 @@
 const { BrowserView } = require('electron');
 
 class MemoryManager {
-    constructor(viewManager, suspendThresholdMs = 15 * 60 * 1000) { // Default 15 mins
+    constructor(viewManager, suspendThresholdMs = 5 * 60 * 1000) { // Default 5 mins (was 15)
         this.viewManager = viewManager;
         this.suspendThresholdMs = suspendThresholdMs;
         this.lastAccessed = new Map();
+        this.maxConcurrentApps = 5; // New: Hard limit on active background apps
 
         // Start monitoring
         this.interval = setInterval(() => this.checkSuspension(), 60 * 1000); // Check every minute
@@ -12,11 +13,40 @@ class MemoryManager {
 
     updateActivity(appId) {
         this.lastAccessed.set(appId, Date.now());
+        // Check if we exceed max apps immediately on switch
+        this.maintainConcurrencyLimit(appId);
     }
 
     updateThreshold(minutes) {
         this.suspendThresholdMs = minutes * 60 * 1000;
         console.log(`[MemoryManager] Threshold updated to ${minutes} minutes.`);
+    }
+
+    maintainConcurrencyLimit(activeAppId) {
+        // Count active views (those in viewManager.views)
+        const activeViews = Array.from(this.viewManager.views.keys());
+
+        if (activeViews.length > this.maxConcurrentApps) {
+            // Find the oldest accessed app that is NOT the current one
+            let oldestAppId = null;
+            let oldestTime = Infinity;
+
+            for (const appId of activeViews) {
+                if (appId === activeAppId) continue;
+
+                const lastTime = this.lastAccessed.get(appId) || 0;
+                if (lastTime < oldestTime) {
+                    oldestTime = lastTime;
+                    oldestAppId = appId;
+                }
+            }
+
+            if (oldestAppId) {
+                console.log(`[MemoryManager] Exceeded max apps (${this.maxConcurrentApps}). Suspending oldest: ${oldestAppId}`);
+                this.viewManager.suspendView(oldestAppId);
+                this.lastAccessed.delete(oldestAppId);
+            }
+        }
     }
 
     checkSuspension() {

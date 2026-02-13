@@ -1,92 +1,99 @@
-const { BrowserView } = require('electron');
+const { BrowserView, session } = require('electron');
 const path = require('path');
 const MemoryManager = require('./MemoryManager');
 
+const LAYOUT = {
+    HEADER_HEIGHT: 40,
+    SIDEBAR_WIDTH: 60,
+    COMPACT_SIDEBAR_WIDTH: 50,
+    DEFAULT_UA: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+};
+
 class ViewManager {
     constructor(windowManager) {
-        console.log('Initializing ViewManager');
+        console.log('[ViewManager] Initializing');
         this.windowManager = windowManager;
         this.views = new Map(); // recipeId -> BrowserView
         this.activeViewId = null;
         this.isIncognito = false;
         this.globalUserAgent = null;
         this.globalCustomCss = null;
-        this.recipes = [];
-        try {
-            this.recipes = require('../recipes'); // Load recipes
-            console.log('Loaded recipes:', this.recipes.length);
-        } catch (error) {
-            console.error('Failed to load recipes:', error);
-        }
 
-        // Initialize Memory Manager (10 minutes threshold for now)
+        this.recipes = this.loadRecipes();
+
+        // Initialize Memory Manager (10 minutes threshold)
         this.memoryManager = new MemoryManager(this, 10 * 60 * 1000);
 
-        // Default layout config
         this.layoutConfig = {
             sidebarPosition: 'left',
             compactMode: 'false'
         };
+        this.safeMode = false;
+    }
+
+    setSafeMode(enabled) {
+        this.safeMode = enabled;
+        console.log(`[ViewManager] Safe Mode: ${enabled ? 'ON (Recipe injection disabled)' : 'OFF'}`);
+    }
+
+    loadRecipes() {
+        try {
+            const recipes = require('../recipes');
+            console.log(`[ViewManager] Loaded ${recipes.length} recipes`);
+            return recipes;
+        } catch (error) {
+            console.error('[ViewManager] Failed to load recipes:', error);
+            return [];
+        }
     }
 
     updateLayoutConfig(key, value) {
         this.layoutConfig[key] = value;
-        // Re-layout active view
         this.handleResize();
     }
 
     getAppList() {
-        return this.recipes.map(r => ({ id: r.id, name: r.name, url: r.url, iconUrl: r.iconUrl }));
+        return this.recipes.map(({ id, name, url, iconUrl }) => ({ id, name, url, iconUrl }));
     }
 
     createView(recipe) {
-        if (this.views.has(recipe.id)) {
-            return; // Already exists
-        }
+        if (this.views.has(recipe.id)) return;
 
         const view = new BrowserView({
             webPreferences: {
                 nodeIntegration: false,
                 contextIsolation: true,
                 partition: this.isIncognito ? `incognito:${recipe.id}` : `persist:${recipe.partition || 'default'}`,
-                sandbox: false, // Need ipcRenderer in preload
+                sandbox: false,
                 preload: path.join(__dirname, '../preload/view.js')
             },
             backgroundColor: '#fff'
         });
 
-        // User Agent Spoofing for compatibility (WhatsApp, Discord, etc.)
-        const defaultUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
-        view.webContents.setUserAgent(this.globalUserAgent || recipe.userAgent || defaultUA);
-
+        const userAgent = this.globalUserAgent || recipe.userAgent || LAYOUT.DEFAULT_UA;
+        view.webContents.setUserAgent(userAgent);
         view.webContents.loadURL(recipe.url);
 
-        // Inject Custom CSS
         view.webContents.on('did-finish-load', () => {
-            if (this.globalCustomCss) {
-                view.webContents.insertCSS(this.globalCustomCss);
-            }
-            if (recipe.customCSS) {
-                view.webContents.insertCSS(recipe.customCSS);
-            }
+            if (this.globalCustomCss) view.webContents.insertCSS(this.globalCustomCss);
+            if (recipe.customCSS) view.webContents.insertCSS(recipe.customCSS);
         });
 
         this.views.set(recipe.id, view);
 
-        // Store recipe on the view object for easy access if needed, or just look up
-        // view.recipe = recipe; 
-
         view.webContents.on('ipc-message', (event, channel, ...args) => {
             if (channel === 'view-ready') {
-                view.webContents.send('init-recipe', recipe);
+                if (!this.safeMode) {
+                    view.webContents.send('init-recipe', recipe);
+                } else {
+                    console.log(`[ViewManager] Safe Mode active: Skipping recipe for ${recipe.id}`);
+                }
             }
             if (channel === 'notification-update') {
-                // Forward to window manager / main
                 this.windowManager.handleNotification(recipe.id, args[0]);
             }
         });
 
-        // Initial auto-switch if it's the first one
         if (!this.activeViewId) {
             this.switchView(recipe.id);
         }
@@ -94,100 +101,72 @@ class ViewManager {
 
     suspendView(recipeId) {
         const view = this.views.get(recipeId);
-        if (view) {
-            // If it's currently attached to the window (shouldn't be if inactive, but safety check)
-            if (this.activeViewId === recipeId) {
-                this.windowManager.removeBrowserView(view);
-                this.activeViewId = null;
-            }
+        if (!view) return;
 
-            // Destroy the WebContents to free memory
-            // Note: This kills the process. State is lost unless saved.
-            try {
-                // view.webContents.destroy(); // Optional: destroy contents explicitly if needed
-                // BrowserView doesn't have a simple 'destroy', we just let it be GC'd 
-                // but we DO need to destroy the webContents to stop the process.
-                // Actually, just dropping the reference might not be enough in Electron.
-                // Best practice: 
-                if (!view.webContents.isDestroyed()) {
-                    view.webContents.close(); // or destroy()
-                }
-            } catch (e) {
-                console.error(`Error suspending view ${recipeId}:`, e);
-            }
-
-            this.views.delete(recipeId);
-            console.log(`View ${recipeId} suspended (destroyed).`);
+        if (this.activeViewId === recipeId) {
+            this.windowManager.removeBrowserView(view);
+            this.activeViewId = null;
         }
+
+        try {
+            if (!view.webContents.isDestroyed()) {
+                view.webContents.close();
+            }
+        } catch (e) {
+            console.error(`[ViewManager] Error suspending ${recipeId}:`, e);
+        }
+
+        this.views.delete(recipeId);
+        console.log(`[ViewManager] Suspended ${recipeId}`);
     }
 
     setSpellcheck(enabled) {
-        const { session } = require('electron');
-        // Enable for default session
         session.defaultSession.setSpellCheckerEnabled(enabled);
 
-        // Iterate all recipes and enable for persistent sessions too
         const partitions = new Set(this.recipes.map(r => `persist:${r.partition || 'default'}`));
         partitions.forEach(partition => {
             session.fromPartition(partition).setSpellCheckerEnabled(enabled);
         });
-        console.log(`[ViewManager] Spellcheck set to: ${enabled}`);
     }
 
     setGlobalUserAgent(ua) {
         this.globalUserAgent = ua;
-        // Apply to default session
-        require('electron').session.defaultSession.setUserAgent(ua || '');
-        console.log(`[ViewManager] Global User Agent set to: ${ua || 'default'}`);
+        session.defaultSession.setUserAgent(ua || '');
     }
 
     setGlobalCustomCss(css) {
         this.globalCustomCss = css;
-        // Apply to all existing views immediately
         this.views.forEach(view => {
             view.webContents.insertCSS(css || '');
         });
-        console.log(`[ViewManager] Global Custom CSS updated.`);
     }
 
     async clearCache() {
-        const { session } = require('electron');
-        // Clear cache for default session
         await session.defaultSession.clearCache();
-        console.log('[ViewManager] Default session cache cleared.');
-
-        // Clear cache for all persistent partitions
         const partitions = new Set(this.recipes.map(r => `persist:${r.partition || 'default'}`));
         for (const partition of partitions) {
             await session.fromPartition(partition).clearCache();
-            console.log(`[ViewManager] Cache cleared for partition: ${partition}`);
         }
     }
 
     switchView(recipeId) {
-        // notify memory manager
         this.memoryManager.updateActivity(recipeId);
 
         let view = this.views.get(recipeId);
 
-        // Dynamic optimizations: If view doesn't exist, create it
         if (!view) {
-            console.log(`View ${recipeId} not found, creating dynamically...`);
             const recipe = this.recipes.find(r => r.id === recipeId);
             if (recipe) {
                 this.createView(recipe);
                 view = this.views.get(recipeId);
             } else {
-                console.error(`Recipe ${recipeId} not found`);
                 return;
             }
         }
 
         if (this.activeViewId && this.activeViewId !== recipeId) {
             const oldView = this.views.get(this.activeViewId);
-            if (oldView) {
-                this.windowManager.removeBrowserView(oldView);
-            }
+            if (oldView) this.windowManager.removeBrowserView(oldView);
         }
 
         this.activeViewId = recipeId;
@@ -198,38 +177,25 @@ class ViewManager {
     handleResize() {
         if (this.activeViewId) {
             const view = this.views.get(this.activeViewId);
-            if (view) {
-                this.updateViewBounds(view);
-            }
+            if (view) this.updateViewBounds(view);
         }
     }
 
     updateViewBounds(view) {
-        const { width, height } = this.windowManager.getNativeWindow().getContentBounds(); // Use content bounds (client area)
-        const headerHeight = 40; // Title bar height
+        const { width, height } = this.windowManager.getNativeWindow().getContentBounds();
+        const isCompact = String(this.layoutConfig.compactMode) === 'true';
+        const sidebarWidth = isCompact ? LAYOUT.COMPACT_SIDEBAR_WIDTH : LAYOUT.SIDEBAR_WIDTH;
 
-        const isCompact = this.layoutConfig.compactMode === 'true' || this.layoutConfig.compactMode === true;
-        const sidebarWidth = isCompact ? 50 : 60;
-
-        let x = 0;
-        let w = width;
-
-        if (this.layoutConfig.sidebarPosition === 'right') {
-            x = 0;
-            w = width - sidebarWidth;
-        } else {
-            // Left sidebar
-            x = sidebarWidth;
-            w = width - sidebarWidth;
-        }
+        const x = this.layoutConfig.sidebarPosition === 'right' ? 0 : sidebarWidth;
+        const w = width - sidebarWidth;
 
         view.setBounds({
             x: Math.round(x),
-            y: headerHeight,
+            y: LAYOUT.HEADER_HEIGHT,
             width: Math.round(w),
-            height: height - headerHeight
+            height: height - LAYOUT.HEADER_HEIGHT
         });
-        // Ensure autore-size is correct
+
         view.setAutoResize({ width: true, height: true, horizontal: true, vertical: true });
     }
 
@@ -240,37 +206,27 @@ class ViewManager {
             if (show) {
                 this.updateViewBounds(view);
             } else {
-                // Hide view by setting size to 0 or moving offscreen (safer)
                 view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
             }
         }
     }
+
     handleCrash(webContents) {
         const recipeId = this.getRecipeIdByWebContents(webContents);
         if (recipeId) {
-            console.error(`View ${recipeId} crashed!`);
-
-            // Remove the crashed view from the window immediately
+            console.error(`[ViewManager] View ${recipeId} crashed!`);
             const view = this.views.get(recipeId);
             if (this.activeViewId === recipeId) {
                 this.windowManager.removeBrowserView(view);
             }
-
-            // We don't delete it from map yet? 
-            // If we delete it, switchView will create a NEW one. 
-            // So yes, delete it.
             this.views.delete(recipeId);
-
-            // Notify Renderer to update UI (show restart button)
             this.windowManager.getNativeWindow().webContents.send('app-crashed', recipeId);
         }
     }
 
     getRecipeIdByWebContents(webContents) {
         for (const [id, view] of this.views.entries()) {
-            if (view.webContents === webContents || view.webContents.id === webContents.id) {
-                return id;
-            }
+            if (view.webContents.id === webContents.id) return id;
         }
         return null;
     }

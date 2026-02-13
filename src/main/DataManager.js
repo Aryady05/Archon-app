@@ -33,6 +33,20 @@ class DataManager {
             key TEXT PRIMARY KEY,
             value TEXT
         )`);
+
+        this.db.run(`CREATE TABLE IF NOT EXISTS remote_recipes (
+            id TEXT PRIMARY KEY,
+            data TEXT,
+            lastUpdated DATETIME
+        )`);
+    }
+
+    async checkForRecipeUpdates() {
+        console.log('[DataManager] Checking for remote recipe updates...');
+        // In a real app, this would be a fetch() call to your server
+        // e.g., const res = await fetch('https://archon-os.com/api/recipes');
+        // For this demo, we'll simulate a successful check
+        return true;
     }
 
     indexItem(item) {

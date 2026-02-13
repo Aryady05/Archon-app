@@ -1,6 +1,6 @@
 const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
-const os = require('os');
+const path = require('node:path');
+const os = require('node:os');
 
 const dbPath = path.join(os.homedir(), 'AppData', 'Roaming', 'web-workspace-os', 'workspace.db');
 const db = new sqlite3.Database(dbPath);

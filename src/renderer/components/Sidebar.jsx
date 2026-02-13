@@ -43,6 +43,18 @@ const Sidebar = ({ apps, activeAppId, onAppSelect, settings, onOpenSettings }) =
                 ))}
             </div>
 
+            <button
+                className={`sidebar-item ${settings?.notificationsMuted ? 'active' : ''}`}
+                onClick={settings?.onToggleNotifications}
+                title={settings?.notificationsMuted ? "Enable Notifications" : "Disable Notifications"}
+            >
+                <div className="app-icon" style={{ backgroundColor: 'transparent', border: 'none' }}>
+                    <span style={{ fontSize: '20px', filter: settings?.theme === 'light' ? 'invert(1)' : 'none' }}>
+                        {settings?.notificationsMuted ? '🔕' : '🔔'}
+                    </span>
+                </div>
+            </button>
+
             <button className="sidebar-item" onClick={onOpenSettings} title="Settings">
                 <div className="app-icon" style={{ backgroundColor: 'transparent', border: '1px solid #555' }}>
                     <span style={{ fontSize: '20px', filter: settings?.theme === 'light' ? 'invert(1)' : 'none' }}>⚙️</span>

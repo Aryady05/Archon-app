@@ -2,8 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
     loadRecipe: (recipe) => ipcRenderer.send('load-recipe', recipe),
-    switchView: (recipeId) => ipcRenderer.send('switch-view', recipeId), // Keep legacy
-    switchTab: (appId) => ipcRenderer.send('switch-tab', appId),
+    switchView: (recipeId) => ipcRenderer.send('switch-view', recipeId),
     getApps: () => ipcRenderer.invoke('get-apps'),
     onShortcutSwitch: (callback) => ipcRenderer.on('shortcut-switch', (event, id) => callback(id)),
     onNotificationUpdate: (callback) => ipcRenderer.on('notification-update', (event, data) => callback(data)),
@@ -31,5 +30,9 @@ contextBridge.exposeInMainWorld('api', {
 
     // Error Logging
     logError: (error, context) => ipcRenderer.send('log-error', { error, context }),
-    onAppCrashed: (callback) => ipcRenderer.on('app-crashed', (event, id) => callback(id))
+    onAppCrashed: (callback) => ipcRenderer.on('app-crashed', (event, id) => callback(id)),
+
+    // System Info
+    versions: process.versions,
+    platform: process.platform
 });

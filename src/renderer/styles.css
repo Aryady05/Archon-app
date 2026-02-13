@@ -86,9 +86,6 @@ html {
     display: flex;
     justify-content: center;
     align-items: center;
-    display: flex;
-    justify-content: center;
-    align-items: center;
     font-weight: bold;
     color: white;
     font-size: 14px;
@@ -152,16 +149,298 @@ html {
     padding-top: 100px;
 }
 
+
+/* --- UI Polish Start --- */
+
+/* Glassmorphism Classes */
+.glass-panel {
+    background: rgba(30, 30, 30, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
 .search-modal {
-    width: 600px;
-    background-color: white;
-    border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    width: 800px;
+    /* Resized width */
+    max-width: 90vw;
+    background: rgba(30, 30, 30, 0.85);
+    /* Dark semi-transparent bg */
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    max-height: 80vh;
+    max-height: 85vh;
+    animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.settings-header {
+    background: rgba(255, 255, 255, 0.03);
+    padding: 24px 32px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-header h2 {
+    margin: 0 0 24px 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    background: linear-gradient(to right, #fff, #aaa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.settings-tabs {
+    display: flex;
+    gap: 4px;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 4px;
+    border-radius: 12px;
+    /* Pill shape container */
+    width: fit-content;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.tab-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 8px;
+    /* Rounded pills */
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 500;
+    position: relative;
+}
+
+.tab-btn:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.tab-btn.active {
+    background-color: transparent;
+    color: var(--accent-color, #4CAF50) !important;
+    border-bottom: 2px solid var(--accent-color, #4CAF50);
+    border-radius: 0;
+    /* Remove pill shape for active */
+    opacity: 1;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.settings-content {
+    padding: 32px;
+    overflow-y: auto;
+    flex-grow: 1;
+}
+
+/* Custom scrollbar for premium feel */
+.settings-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.settings-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.settings-content::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+
+.settings-content::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.setting-item {
+    margin-bottom: 24px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    transition: background 0.2s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+}
+
+.setting-item:has(textarea),
+.setting-item:has(.settings-textarea) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.setting-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.setting-item label {
+    font-size: 15px;
+    font-weight: 500;
+    color: #e0e0e0;
+    flex-shrink: 0;
+}
+
+.radio-group {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    /* Spacing between radio input and text */
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.settings-input,
+.settings-textarea,
+select {
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.2);
+    color: white;
+    font-size: 14px;
+    transition: all 0.2s;
+    min-width: 120px;
+}
+
+.settings-textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.settings-input:focus,
+.settings-textarea:focus,
+select:focus {
+    border-color: var(--accent-color, #4CAF50);
+    box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+    /* Assuming green accent unless var changed */
+    background: rgba(0, 0, 0, 0.3);
+}
+
+/* Modern Switch */
+.switch {
+    width: 48px;
+    height: 28px;
+}
+
+.slider {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 34px;
+    transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slider:before {
+    height: 20px;
+    width: 20px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    border-radius: 50%;
+    transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+input:checked+.slider {
+    background-color: var(--accent-color, #4CAF50);
+}
+
+input:checked+.slider:before {
+    transform: translateX(20px);
+}
+
+/* Button Styling */
+.settings-button {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.settings-button:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: translateY(-1px);
+}
+
+.settings-button:active {
+    transform: translateY(0);
+}
+
+/* Update Status Box Polish */
+.update-status-box {
+    background: rgba(76, 175, 80, 0.1) !important;
+    /* Subtle tint */
+    border: 1px solid rgba(76, 175, 80, 0.2) !important;
+    border-radius: 8px !important;
+    color: #4CAF50 !important;
+    /* Match text to accent */
+    font-weight: 500;
+}
+
+/* Footer Polish */
+.settings-modal>div:last-child {
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.4) !important;
+    padding: 24px !important;
+    background: rgba(0, 0, 0, 0.1);
+}
+
+/* Ensure light theme works decently well too, overrides glassmorphism slightly */
+.settings-modal.light-theme {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    color: #333;
+}
+
+.settings-modal.light-theme .settings-header h2 {
+    background: none;
+    -webkit-text-fill-color: #333;
+    color: #333;
+}
+
+.settings-modal.light-theme .setting-item {
+    background: rgba(0, 0, 0, 0.02);
+    border-color: rgba(0, 0, 0, 0.05);
+}
+
+.settings-modal.light-theme .setting-item label {
+    color: #333;
+}
+
+/* --- UI Polish End --- */
+
 
 .search-input {
     width: 100%;
@@ -204,262 +483,7 @@ html {
     border: 1px solid #3d3d3d;
 }
 
-.settings-header {
-    background-color: transparent;
-    padding: 24px;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.1);
-}
 
-.settings-header h2 {
-    margin: 0 0 20px 0;
-    font-size: 24px;
-    font-weight: 600;
-}
-
-.settings-tabs {
-    display: flex;
-    gap: 8px;
-    background-color: rgba(128, 128, 128, 0.1);
-    padding: 4px;
-    border-radius: 8px;
-    width: fit-content;
-}
-
-.tab-btn {
-    border: none;
-    background: none;
-    padding: 8px 16px;
-    font-size: 14px;
-    cursor: pointer;
-    border-radius: 6px;
-    transition: background-color 0.2s, color 0.2s;
-    color: inherit;
-    opacity: 0.7;
-    font-weight: 500;
-}
-
-.tab-btn:hover {
-    opacity: 1;
-    background-color: rgba(128, 128, 128, 0.1);
-}
-
-.tab-btn.active {
-    background-color: var(--accent-color, #4CAF50);
-    color: white !important;
-    /* Ensure readable text on accent */
-    opacity: 1;
-    font-weight: 600;
-}
-
-.settings-content {
-    padding: 24px;
-    flex: 1;
-    overflow-y: auto;
-}
-
-/* Scrollbar styling */
-.settings-content::-webkit-scrollbar {
-    width: 8px;
-}
-
-.settings-content::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.settings-content::-webkit-scrollbar-thumb {
-    background-color: rgba(128, 128, 128, 0.3);
-    border-radius: 4px;
-}
-
-.setting-item {
-    margin-bottom: 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-}
-
-.setting-item label {
-    font-weight: 500;
-    font-size: 15px;
-}
-
-.settings-input,
-.settings-textarea,
-select {
-    padding: 10px 12px;
-    border-radius: 6px;
-    border: 1px solid rgba(128, 128, 128, 0.3);
-    background-color: rgba(128, 128, 128, 0.05);
-    color: inherit;
-    font-family: inherit;
-    font-size: 14px;
-    outline: none;
-    transition: border-color 0.2s;
-}
-
-.settings-textarea {
-    min-height: 80px;
-    resize: vertical;
-}
-
-.settings-input:focus,
-.settings-textarea:focus,
-select:focus {
-    border-color: var(--accent-color, #4CAF50);
-}
-
-/* Custom styled inputs */
-.danger-btn {
-    background-color: #ff4d4d;
-    color: white;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 13px;
-    transition: background-color 0.2s;
-}
-
-.danger-btn:hover {
-    background-color: #e60000;
-}
-
-/* Switches & Toggles */
-.switch {
-    width: 44px;
-    height: 24px;
-    border-radius: 12px;
-}
-
-.slider {
-    background-color: rgba(128, 128, 128, 0.3);
-}
-
-.slider:before {
-    height: 18px;
-    width: 18px;
-    left: 3px;
-    bottom: 3px;
-}
-
-input:checked+.slider {
-    background-color: var(--accent-color, #4CAF50);
-}
-
-input:checked+.slider:before {
-    transform: translateX(20px);
-}
-
-/* Range input styling */
-input[type=range] {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 100%;
-    background: transparent;
-}
-
-input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    height: 16px;
-    width: 16px;
-    border-radius: 50%;
-    background: var(--accent-color, #4CAF50);
-    cursor: pointer;
-    margin-top: -6px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-/* Restored Dynamic Classes */
-.sidebar.position-right {
-    order: 2;
-    border-right: none;
-    border-left: 1px solid #3d3d3d;
-}
-
-.sidebar.compact-mode {
-    width: 50px;
-}
-
-.sidebar.compact-mode .app-icon {
-    width: 32px;
-    height: 32px;
-}
-
-.app-container.light-theme {
-    background-color: #fff;
-    color: #333;
-}
-
-.app-container.light-theme .sidebar {
-    background-color: #f0f0f0;
-    border-color: #ddd;
-}
-
-.app-container.light-theme .title-bar {
-    background-color: #e0e0e0;
-    color: #333;
-    border-color: #ccc;
-}
-
-:root {
-    --accent-color: #4CAF50;
-}
-
-.sidebar-item.active .app-icon {
-    background-color: var(--accent-color) !important;
-    box-shadow: 0 0 10px var(--accent-color) !important;
-}
-
-/* Ensure color swatches maintain outline in dark mode */
-.settings-modal.dark-theme .color-swatch.selected {
-    border-color: #fff;
-}
-
-/* Dynamic Classes from Settings */
-.sidebar.position-right {
-    order: 2;
-    /* Flex order to move to right */
-    border-right: none;
-    border-left: 1px solid #3d3d3d;
-}
-
-.sidebar.compact-mode {
-    width: 50px;
-}
-
-.sidebar.compact-mode .app-icon {
-    width: 32px;
-    height: 32px;
-}
-
-.app-container.light-theme {
-    background-color: #fff;
-    color: #333;
-}
-
-.app-container.light-theme .sidebar {
-    background-color: #f0f0f0;
-    border-color: #ddd;
-}
-
-.app-container.light-theme .title-bar {
-    background-color: #e0e0e0;
-    color: #333;
-    border-color: #ccc;
-}
-
-/* Allow overriding accent color via CSS var */
-:root {
-    --accent-color: #4CAF50;
-}
-
-.sidebar-item.active .app-icon {
-    background-color: var(--accent-color) !important;
-    box-shadow: 0 0 10px var(--accent-color) !important;
-    /* simplified shadow */
-}
 
 /* Error Handling UI */
 .error-fallback-container {

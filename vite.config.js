@@ -8,7 +8,17 @@ export default defineConfig({
     root: 'src/renderer', // Set root to renderer directory
     build: {
         outDir: '../../dist',
-        emptyOutDir: true
+        emptyOutDir: true,
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    vendor: ['react', 'react-dom'],
+                    // Add other heavy dependencies here if needed
+                }
+            }
+        },
+        minify: 'esbuild', // Ensure minification is on (default, but explicit is good)
+        sourcemap: false // Disable source maps for production to save space
     },
     resolve: {
         alias: {

@@ -1,7 +1,7 @@
 {
-  "name": "web-workspace-os",
+  "name": "archon",
   "version": "1.0.0",
-  "description": "A universal Web Workspace OS",
+  "description": "Archon: A universal Web Workspace OS",
   "main": "src/main/main.js",
   "scripts": {
     "start": "concurrently -k \"npm run dev\" \"npm run electron:wait\"",
