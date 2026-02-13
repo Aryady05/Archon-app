@@ -1,6 +1,5 @@
-<<<<<<< HEAD
 Project Description: 
-Web Workspace OS is a premium, high-performance desktop environment built with Electron.js, designed to unify all your favorite web applications into a single, secure, and highly customizable workspace. It moves beyond a simple browser by offering deep integration, smart resource management, and a modular architecture tailored for power users.
+Archon is a premium, high-performance desktop environment built with Electron.js, designed to unify all your favorite web applications into a single, secure, and highly customizable workspace. It moves beyond a simple browser by offering deep integration, smart resource management, and a modular architecture tailored for power users.
 
 ✨ Key Features
 🚀 Unified Interface: Manage all your web apps in one place with a modern, glassmorphism-inspired UI and a smooth startup experience (including a professional splash screen).
