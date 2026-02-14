@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Inbox App</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+        }
+
+        .message {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+
+        .unread {
+            background-color: #e6f7ff;
+            border-left: 5px solid #1890ff;
+        }
+
+        .timestamp {
+            font-size: 0.8em;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Test App Inbox</h1>
+    <div id="message-list">
+        <div class="message unread" data-id="1">
+            <h3>New Feature Alert!</h3>
+            <p>We have launched the new Inbox feature.</p>
+            <span class="timestamp">Just now</span>
+        </div>
+        <div class="message" data-id="2">
+            <h3>Welcome</h3>
+            <p>Welcome to the test app.</p>
+            <span class="timestamp">1 hour ago</span>
+        </div>
+        <div class="message unread" data-id="3">
+            <h3>Urgent: Update Required</h3>
+            <p>Please update your profile.</p>
+            <span class="timestamp">2 hours ago</span>
+        </div>
+    </div>
+
+    <script>
+        // Simulate dynamic content
+        setTimeout(() => {
+            const list = document.getElementById('message-list');
+            const newMsg = document.createElement('div');
+            newMsg.className = 'message unread';
+            newMsg.dataset.id = Date.now();
+            newMsg.innerHTML = `
+                <h3>Dynamic Message</h3>
+                <p>This message arrived just now!</p>
+                <span class="timestamp">Just now</span>
+            `;
+            list.prepend(newMsg);
+        }, 10000);
+    </script>
+</body>
+
+</html>

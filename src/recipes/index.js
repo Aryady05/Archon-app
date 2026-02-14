@@ -1,85 +1,70 @@
 module.exports = [
     {
-        id: 'google',
-        name: 'Google',
-        url: 'https://www.google.com',
-        partition: 'google',
-        iconUrl: 'https://cdn.simpleicons.org/google/white',
-        hideElements: ['input[name="btnI"]'], // Hide "I'm Feeling Lucky" button as test
-        notifications: {
-            mode: 'title', // Extract from title "(1) ..."
-            pattern: /^\((\d+)\)/
-        },
-        indexing: {
-            mode: 'dom',
-            selector: 'div.g', // Standard Google result container
-            titleSelector: 'h3',
-            contentSelector: 'div[style*="-webkit-line-clamp"]', // Snippet (approx)
-            urlSelector: 'a',
-            interval: 5000 // Check every 5s
-        }
-    },
-    {
         id: 'discord',
         name: 'Discord',
         url: 'https://discord.com/app',
-        partition: 'discord',
         iconUrl: 'https://cdn.simpleicons.org/discord/white',
-        // Hide server sidebar to use our global sidebar instead
-        hideElements: ['nav[aria-label="Servers sidebar"]'],
-        notifications: {
-            mode: 'title',
-            pattern: /^\((\d+)\)/
-        }
+        partition: 'discord',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        pinned: true
+    },
+    {
+        id: 'instagram',
+        name: 'Instagram',
+        url: 'https://www.instagram.com',
+        iconUrl: 'https://cdn.simpleicons.org/instagram/white',
+        partition: 'instagram',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        pinned: true
     },
     {
         id: 'whatsapp',
         name: 'WhatsApp',
         url: 'https://web.whatsapp.com',
-        partition: 'whatsapp',
         iconUrl: 'https://cdn.simpleicons.org/whatsapp/white',
-        // WhatsApp Web is tricky with classes, but we can try hiding the header or specific panels
-        // hiding the main header: header
-        hideElements: [],
-        notifications: {
-            mode: 'title',
-            pattern: /^\((\d+)\)/
-        }
+        partition: 'whatsapp',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        pinned: true
     },
     {
-        id: 'reddit',
-        name: 'Reddit',
-        url: 'https://www.reddit.com',
-        partition: 'reddit',
-        iconUrl: 'https://cdn.simpleicons.org/reddit/white',
-        hideElements: ['#left-sidebar-container'], // Hide mod/nav sidebar
-        notifications: {
-            mode: 'title',
-            pattern: /^\((\d+)\)/
-        }
+        id: 'spotify',
+        name: 'Spotify',
+        url: 'https://open.spotify.com',
+        iconUrl: 'https://cdn.simpleicons.org/spotify/white',
+        partition: 'spotify',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        pinned: true
     },
     {
-        id: 'youtube',
-        name: 'YouTube',
-        url: 'https://www.youtube.com',
-        partition: 'youtube',
-        iconUrl: 'https://cdn.simpleicons.org/youtube/white',
-        hideElements: ['#masthead-ad'], // Example ad id
-        notifications: {
-            mode: 'title',
-            pattern: /^\((\d+)\)/
-        }
+        id: 'notion',
+        name: 'Notion',
+        url: 'https://www.notion.so',
+        iconUrl: 'https://cdn.simpleicons.org/notion/white',
+        partition: 'notion',
+        pinned: false
     },
     {
-        id: 'chatgpt',
-        name: 'ChatGPT',
-        url: 'https://chatgpt.com',
-        partition: 'chatgpt',
-        iconUrl: 'https://cdn.simpleicons.org/openai/white',
-        hideElements: [],
-        notifications: {
-            mode: 'title',
-            pattern: /^\((\d+)\)/
-        }
+        id: 'slack',
+        name: 'Slack',
+        url: 'https://app.slack.com/client',
+        iconUrl: 'https://cdn.simpleicons.org/slack/white',
+        partition: 'slack',
+        pinned: false
+    },
+    {
+        id: 'telegram',
+        name: 'Telegram',
+        url: 'https://web.telegram.org',
+        iconUrl: 'https://cdn.simpleicons.org/telegram/white',
+        partition: 'telegram',
+        pinned: false
+    },
+    {
+        id: 'twitter',
+        name: 'X',
+        url: 'https://twitter.com',
+        iconUrl: 'https://cdn.simpleicons.org/x/white',
+        partition: 'twitter',
+        pinned: false
     }
 ];

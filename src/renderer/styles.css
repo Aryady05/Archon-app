@@ -9,8 +9,23 @@ html {
     color: #e0e0e0;
 }
 
+:root {
+    --accent-color: #0078d4;
+    /* Default Windows Blue */
+}
+
 #root {
     height: 100%;
+    user-select: none;
+    /* Prevent text selection globally like a native app */
+    cursor: default;
+}
+
+/* Allow selection only in specific input/search areas */
+input,
+textarea,
+.search-results {
+    user-select: text;
 }
 
 .app-container {
@@ -29,13 +44,16 @@ html {
     height: 40px;
     background-color: #2d2d2d;
     -webkit-app-region: drag;
-    z-index: 200;
+    z-index: 1000;
     /* Above sidebar */
     display: flex;
     align-items: center;
-    padding-left: 15px;
+    /* Center items vertically */
+    padding-left: 10px;
+    /* Add some padding */
     font-size: 14px;
-    color: #aaa;
+    font-weight: bold;
+    color: #ccc;
     border-bottom: 1px solid #3d3d3d;
 }
 
@@ -48,10 +66,29 @@ html {
     padding-top: 20px;
     border-right: 1px solid #3d3d3d;
     z-index: 100;
-    /* Ensure sidebar stays on top */
     height: 100%;
     flex-shrink: 0;
 }
+
+.apps-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.sidebar.position-right {
+    order: 2;
+    /* Move to right in flex container */
+    border-right: none;
+    border-left: 1px solid #3d3d3d;
+}
+
+
 
 .sidebar-item {
     background: none;
@@ -73,9 +110,9 @@ html {
 }
 
 .sidebar-item.active .app-icon {
-    background-color: #4CAF50;
+    background-color: var(--accent-color, #4CAF50);
     /* Active color */
-    box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+    box-shadow: 0 0 10px var(--accent-color, #4CAF50);
 }
 
 .app-icon {
@@ -98,6 +135,8 @@ html {
     width: 60%;
     height: 60%;
     object-fit: contain;
+    -webkit-user-drag: none;
+    /* Prevent browser-style image dragging */
 }
 
 .icon-image.invert-icon {
@@ -518,4 +557,29 @@ input:checked+.slider:before {
 
 .error-retry-button:hover {
     background-color: #444;
+}
+
+/* Color Picker */
+.color-picker {
+    display: flex;
+    gap: 12px;
+}
+
+.color-swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.color-swatch:hover {
+    transform: scale(1.1);
+}
+
+.color-swatch.selected {
+    border-color: white;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+    transform: scale(1.1);
 }

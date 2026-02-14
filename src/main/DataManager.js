@@ -88,6 +88,44 @@ class DataManager {
         );
     }
 
+    getAppOrder() {
+        return new Promise((resolve) => {
+            this.db.get('SELECT value FROM settings WHERE key = ?', ['appOrder'], (err, row) => {
+                if (err || !row) resolve([]);
+                else {
+                    try {
+                        resolve(JSON.parse(row.value));
+                    } catch (e) {
+                        resolve([]);
+                    }
+                }
+            });
+        });
+    }
+
+    saveAppOrder(order) {
+        this.saveSetting('appOrder', JSON.stringify(order));
+    }
+
+    getPinnedApps() {
+        return new Promise((resolve) => {
+            this.db.get('SELECT value FROM settings WHERE key = ?', ['pinnedApps'], (err, row) => {
+                if (err || !row) resolve(null); // Return null to indicate no save found (use defaults)
+                else {
+                    try {
+                        resolve(JSON.parse(row.value));
+                    } catch (e) {
+                        resolve(null);
+                    }
+                }
+            });
+        });
+    }
+
+    savePinnedApps(pinnedApps) {
+        this.saveSetting('pinnedApps', JSON.stringify(pinnedApps));
+    }
+
     search(query) {
         return new Promise((resolve, reject) => {
             const sql = `SELECT * FROM search_index 

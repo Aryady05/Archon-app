@@ -2,8 +2,9 @@ const { app, BrowserWindow, ipcMain, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const DataManager = require('./DataManager');
-const WindowManager = require('./WindowManager');
 const ViewManager = require('./ViewManager');
+const WindowManager = require('./WindowManager');
+const InboxManager = require('./InboxManager');
 const errorLogger = require('./ErrorLogger');
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
@@ -28,7 +29,8 @@ function createSplashWindow() {
     backgroundColor: '#0b1120',
     webPreferences: {
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      sandbox: true
     }
   });
 
@@ -45,6 +47,14 @@ function setupIpcHandlers(dataManager, viewManager, mainWindow) {
     viewManager.switchView(recipeId);
   });
 
+  ipcMain.on('set-secondary-view', (event, recipeId) => {
+    viewManager.setSecondaryView(recipeId);
+  });
+
+  ipcMain.on('toggle-split', (event) => {
+    viewManager.toggleSplit();
+  });
+
   ipcMain.on('load-recipe', (event, recipe) => {
     viewManager.createView(recipe);
   });
@@ -55,6 +65,14 @@ function setupIpcHandlers(dataManager, viewManager, mainWindow) {
 
   ipcMain.on('toggle-settings-view', (event, showSettings) => {
     viewManager.toggleView(!showSettings);
+  });
+
+  ipcMain.handle('get-app-order', async () => {
+    return await dataManager.getAppOrder();
+  });
+
+  ipcMain.on('save-app-order', (event, order) => {
+    dataManager.saveAppOrder(order);
   });
 
   // --- Data & Search ---
@@ -92,9 +110,44 @@ function setupIpcHandlers(dataManager, viewManager, mainWindow) {
     await viewManager.clearCache();
   });
 
-  // --- System Behavior & Advanced ---
-  ipcMain.on('update-hibernation', (event, minutes) => {
-    viewManager.memoryManager.updateThreshold(minutes);
+  ipcMain.on('reload-view', (event, id) => {
+    viewManager.reloadView(id);
+  });
+
+  ipcMain.on('show-context-menu', (event, template) => {
+    const { Menu, MenuItem } = require('electron');
+    const menu = Menu.buildFromTemplate(template.map(item => {
+      if (item.action) {
+        item.click = () => event.sender.send('context-menu-command', item.action, item.data);
+      }
+      return item;
+    }));
+    menu.popup({ window: BrowserWindow.fromWebContents(event.sender) });
+  });
+
+  ipcMain.on('show-app-library', (event, { x, y }) => {
+    viewManager.showAppLibrary(x, y);
+  });
+
+  ipcMain.on('toggle-pin', (event, appId) => {
+    viewManager.togglePin(appId);
+  });
+
+  ipcMain.on('hide-app-library', () => {
+    viewManager.scheduleHideAppLibrary();
+  });
+
+  ipcMain.on('dropdown-hover', () => {
+    viewManager.cancelHideAppLibrary();
+  });
+
+  ipcMain.on('dropdown-leave', () => {
+    viewManager.scheduleHideAppLibrary();
+  });
+
+  ipcMain.on('app-selected', (event, appId) => {
+    viewManager.switchView(appId);
+    viewManager.hideAppLibrary();
   });
 
   ipcMain.on('toggle-startup', (event, enabled) => {
@@ -131,12 +184,11 @@ function setupIpcHandlers(dataManager, viewManager, mainWindow) {
 }
 
 function createWindow() {
-  // Show Splash first
   createSplashWindow();
 
-  dataManager = new DataManager();
   mainWindow = new WindowManager();
-  viewManager = new ViewManager(mainWindow);
+  dataManager = new DataManager();
+  viewManager = new ViewManager(mainWindow, dataManager);
 
   // Set initial opacity to 0 for fade-in
   const win = mainWindow.getNativeWindow();
@@ -193,11 +245,8 @@ app.whenReady().then(() => {
     }
   });
 
-  // Register shortcuts for switching views (Cmd/Ctrl + 1, 2, ...)
-  // We need to wait for apps to be loaded or just register generic ones
+  // Register shortcuts
   globalShortcut.register('CommandOrControl+1', () => {
-    // viewManager.switchView(viewManager.getAppList()[0]?.id); 
-    // Better to use the public channel logic if possible or just call method
     const app = viewManager.getAppList()[0];
     if (app) {
       viewManager.switchView(app.id);
