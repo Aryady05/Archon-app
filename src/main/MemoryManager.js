@@ -1,14 +1,25 @@
 const { BrowserView } = require('electron');
 
 class MemoryManager {
-    constructor(viewManager, suspendThresholdMs = 5 * 60 * 1000) { // Default 5 mins (was 15)
+    constructor(viewManager, suspendThresholdMs = 5 * 60 * 1000) {
         this.viewManager = viewManager;
         this.suspendThresholdMs = suspendThresholdMs;
         this.lastAccessed = new Map();
-        this.maxConcurrentApps = 5; // New: Hard limit on active background apps
+        this.maxConcurrentApps = 5;
+        this.isSplitMode = false;
 
         // Start monitoring
-        this.interval = setInterval(() => this.checkSuspension(), 60 * 1000); // Check every minute
+        this.interval = setInterval(() => this.checkSuspension(), 60 * 1000);
+    }
+
+    setSplitMode(enabled) {
+        this.isSplitMode = enabled;
+        this.maxConcurrentApps = enabled ? 2 : 5;
+        console.log(`[MemoryManager] Split Mode: ${enabled}. Limit: ${this.maxConcurrentApps}`);
+        if (enabled) {
+            // Immediately clean up background apps when entering split mode
+            this.maintainConcurrencyLimit();
+        }
     }
 
     updateActivity(appId) {
@@ -23,8 +34,8 @@ class MemoryManager {
     }
 
     maintainConcurrencyLimit(activeAppId) {
-        // Count active views (those in viewManager.views)
         const activeViews = Array.from(this.viewManager.views.keys());
+        const protectedIds = this.viewManager.getActiveIds(); // Helper to get primary + secondary
 
         if (activeViews.length > this.maxConcurrentApps) {
             // Find the oldest accessed app that is NOT the current one
@@ -32,7 +43,7 @@ class MemoryManager {
             let oldestTime = Infinity;
 
             for (const appId of activeViews) {
-                if (appId === activeAppId) continue;
+                if (protectedIds.includes(appId)) continue;
 
                 const lastTime = this.lastAccessed.get(appId) || 0;
                 if (lastTime < oldestTime) {
@@ -51,11 +62,10 @@ class MemoryManager {
 
     checkSuspension() {
         const now = Date.now();
-        const activeAppId = this.viewManager.activeViewId;
+        const protectedIds = this.viewManager.getActiveIds();
 
         this.lastAccessed.forEach((timestamp, appId) => {
-            // Don't suspend the active app
-            if (appId === activeAppId) return;
+            if (protectedIds.includes(appId)) return;
 
             if (now - timestamp > this.suspendThresholdMs) {
                 console.log(`[MemoryManager] App ${appId} inactive for ${Math.round((now - timestamp) / 60000)}m. Suspending...`);

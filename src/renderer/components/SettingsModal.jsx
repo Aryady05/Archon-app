@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import locales from '../locales';
 
 const SettingsModal = ({ onClose, settings, onSave }) => {
@@ -25,8 +26,22 @@ const SettingsModal = ({ onClose, settings, onSave }) => {
     };
 
     return (
-        <div className={`search-overlay ${localSettings.theme || 'dark'}-theme`} onClick={onClose}>
-            <div className={`search-modal settings-modal ${localSettings.theme || 'dark'}-theme`} onClick={e => e.stopPropagation()}>
+        <motion.div
+            className={`search-overlay ${localSettings.theme || 'dark'}-theme`}
+            onClick={onClose}
+            initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+            animate={{ opacity: 1, backdropFilter: 'blur(5px)' }}
+            exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+            transition={{ duration: 0.2 }}
+        >
+            <motion.div
+                className={`search-modal settings-modal ${localSettings.theme || 'dark'}-theme`}
+                onClick={e => e.stopPropagation()}
+                initial={{ scale: 0.95, opacity: 0, y: 20 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.95, opacity: 0, y: 20 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            >
                 <div className="settings-header">
                     <h2>{strings.settings}</h2>
                     <div className="settings-tabs">
@@ -477,8 +492,8 @@ const SettingsModal = ({ onClose, settings, onSave }) => {
                         Archon v1.0.0 &gt; &copy; 2026 • Licensed under MIT • Engineered by Aryan Adyeri.
                     </div>
                 </div>
-            </div>
-        </div>
+            </motion.div>
+        </motion.div>
     );
 };
 

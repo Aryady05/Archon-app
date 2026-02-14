@@ -13,9 +13,11 @@ class WindowManager {
                 symbolColor: '#ffffff',
                 height: 40
             },
+            backgroundColor: '#2d2d2d',
             webPreferences: {
                 nodeIntegration: false,
                 contextIsolation: true,
+                sandbox: true,
                 preload: path.join(__dirname, '../preload/preload.js'),
             },
         });
@@ -49,11 +51,19 @@ class WindowManager {
     }
 
     setBrowserView(view) {
-        this.window.setBrowserView(view);
+        // Deprecated: setBrowserView only allows one.
+        // We should use addBrowserView to support multiple (split screen).
+        // However, we need to be careful not to stack too many.
+        // For this app, we manage the views manually in ViewManager, so we can just use addBrowserView.
+        this.window.addBrowserView(view);
     }
 
     removeBrowserView(view) {
         this.window.removeBrowserView(view);
+    }
+
+    setTopView(view) {
+        this.window.setTopBrowserView(view);
     }
 
     getNativeWindow() {

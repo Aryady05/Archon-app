@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archon</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #0b1120;
+            color: #e0e0e0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-app-region: drag;
+            /* Allow dragging the splash screen */
+        }
+
+        .splash-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .logo-placeholder {
+            width: 280px;
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 8px;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .logo-placeholder img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
+        }
+
+        .app-title {
+            display: none;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin: 0;
+            color: #fff;
+        }
+
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #4CAF50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .status-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="splash-container">
+        <div class="logo-placeholder">
+            <img src="logo.png" alt="Archon Logo">
+        </div>
+        <h1 class="app-title">Archon</h1>
+        <div class="loader"></div>
+        <div class="status-text">Initializing workspace...</div>
+    </div>
+</body>
+
+</html>
